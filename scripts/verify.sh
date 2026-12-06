@@ -80,6 +80,7 @@ expect_format freebsd-aarch64 'ELF 64-bit.*aarch64.*FreeBSD'
 echo "Behavior:"
 if [ -f "$dist/bun-linux-x64.zip" ]; then
   tmp=$(mktemp -d); unzip -q "$dist/bun-linux-x64.zip" -d "$tmp"
+  bash "$ROOT/scripts/verify-fs-watch-clock.sh" "$tmp/bun-linux-x64/bun" || fail=1
   "$tmp/bun-linux-x64/bun" -e "$behavior" | sed 's/^/       /' || fail=1
   (cd "$SOURCE_DIR" && "$tmp/bun-linux-x64/bun" test test/bundler/transpiler/transpiler.test.js 2>&1 | tail -3 | sed 's/^/       /')
   (cd "$SOURCE_DIR" && "$tmp/bun-linux-x64/bun" test ./test/js/bun/jsc/lockdown.test.ts 2>&1 | tail -3 | sed 's/^/       /')

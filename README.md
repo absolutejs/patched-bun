@@ -1,6 +1,6 @@
 # AbsoluteJS patched Bun
 
-Bun 1.4.5 plus three changes AbsoluteJS needs and upstream has not shipped, one patch file each in
+Bun 1.4.5 plus four changes AbsoluteJS needs and upstream has not shipped, one patch file each in
 [`patches/`](patches). Everything else is stock Bun 1.4.5; [Differences from stock Bun](#differences-from-stock-bun-145)
 lists every behavior that changes.
 
@@ -23,14 +23,21 @@ lists every behavior that changes.
    `experimentalDecorators` / `emitDecoratorMetadata` and is about 100 times slower per file; without
    a map, server stack traces point at the generated `.js` instead of the `.ts` you wrote.
 
+4. **Monotonic `fs.watch` duplicate suppression** (since `1.4.5+absolute.2`). POSIX file watchers
+   used wall-clock milliseconds for their one-millisecond duplicate window. A backward clock
+   adjustment suppressed real edits to the same path, permanently losing the update unless another
+   edit arrived. The patch uses real monotonic time, preserving the duplicate window and distinct
+   path/event delivery. Windows already uses the monotonic libuv loop clock.
+
 ## Differences from stock Bun 1.4.5
 
-Code that does not use the three options below behaves exactly as on stock Bun 1.4.5. Nothing
-else is changed, and no upstream bug is fixed beyond what Bun 1.4.5 itself fixes.
+Besides the watcher correction below, code that does not use the three transpiler/sandbox
+options behaves as on stock Bun 1.4.5.
 
 | What you call | Stock Bun 1.4.5 | This build | Patch |
 |---|---|---|---|
 | `new Bun.Transpiler({ reactFastRefresh: true })` | option ignored; no `$RefreshReg$` / `$RefreshSig$` calls | calls are emitted, as `Bun.build` does | 0001 |
+| POSIX `fs.watch` during a backward wall-clock adjustment | real edits can be discarded | real edits still emit; exact duplicates within 1 ms remain suppressed | 0004 |
 | `lockdown` from `bun:jsc` | export does not exist | inside a Worker: removes `Bun` and `ShadowRealm`, later `import()` rejects; outside a Worker: throws | 0002 |
 | `new Bun.Transpiler({ sourcemap: "inline" })` or `true` | option ignored; plain string | string ending in a `//# sourceMappingURL=data:application/json;base64,...` comment | 0003 |
 | `new Bun.Transpiler({ sourcemap: "external" })` | option ignored; plain string | `{ code, map }`; `map` is the v3 source map as JSON text | 0003 |
@@ -96,7 +103,7 @@ scripts/release.sh            # push this repo, GitHub release with every zip + 
 
 ## When upstream ships the fixes
 
-Drop a patch once Bun ships its equivalent; stop releasing this when all three are upstream. For the
+Drop a patch once Bun ships its equivalent; stop releasing this when all four are upstream. For the
 refresh fix, search AbsoluteJS for `BUN-REACT-REFRESH-LEGACY` and remove every marked block, then
 raise `engines.bun` to the first Bun release that contains it. For `lockdown()`, isolated-jsc
 detects it at runtime, so only its docs and the `requireLockdown` error message need updating.
@@ -105,7 +112,7 @@ Bun without it; search AbsoluteJS for `BUN-TRANSPILER-SOURCEMAP-LEGACY` to remov
 
 ## Build identity
 
-The current release is `1.4.5+absolute.1` (`bun-v1.4.5+absolute.1`). `bun -v`,
+The prepared release is `1.4.5+absolute.2` (`bun-v1.4.5+absolute.2`). `bun -v`,
 `bun --version`, and `Bun.version` embed that identity in the executable.
 `bun --revision` appends the upstream commit within the build metadata.
 The numeric upstream version remains unchanged for compatibility. Use BVM
@@ -115,3 +122,12 @@ The numeric upstream version remains unchanged for compatibility. Use BVM
 builds only reuse artifacts stamped for the same release. Verification checks
 the identity as well as React Fast Refresh, lockdown and source map behavior. Existing binaries are
 unchanged until a new build is explicitly built and installed.
+
+Clock regression verification: `scripts/verify-fs-watch-clock.sh /absolute/path/to/bun`
+compiles a Linux-only test interposer and moves only that child process's wall clock forward/backward.
+It does not change the machine clock. Both `1.4.4+absolute.2` and `1.4.5+absolute.1` fail the
+backward-step case. The native diagnostic `1.4.5+absolute.2` build passes this test,
+362 upstream watcher/transpiler tests, and both lockdown tests. AbsoluteJS's
+browser regression also passes 200 edits while repeatedly shifting only the
+dev-server process clock, preserving React and island state. Cross-platform
+release verification remains required; this diagnostic build is not published.

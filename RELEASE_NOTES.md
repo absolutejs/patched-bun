@@ -1,4 +1,12 @@
-Bun 1.4.5 with three changes AbsoluteJS needs and upstream has not shipped. Everything else is
+**New in `1.4.5+absolute.2`: file watching survives backward clock corrections.**
+POSIX `fs.watch` deduplicated events using wall-clock elapsed time. A backward
+adjustment made a real change look like a duplicate and silently dropped it.
+The watcher now uses real monotonic time; the one-millisecond duplicate window
+and distinct path/event delivery remain intact. Regression tests shift only
+the test process's wall clock, not the host clock. Windows already uses libuv's
+monotonic loop clock and is unchanged.
+
+Bun 1.4.5 with four changes AbsoluteJS needs and upstream has not shipped. Everything else is
 stock Bun 1.4.5 (oven-sh/bun@a7733435).
 
 **Base moved from Bun 1.4.4 to 1.4.5.** Bun 1.4.5 is a security release: it updates lsquic,
