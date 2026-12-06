@@ -20,6 +20,15 @@ if (!revision.startsWith(Bun.version + ".")) throw new Error("revision identity 
 if (Bun.spawnSync([process.execPath, "--version"]).stdout.toString().trim() !== Bun.version) throw new Error("CLI version differs");
 if (revision.includes("canary")) throw new Error("canary build (Bun release builds pass --canary=off): " + revision);
 console.log("reactFastRefresh ok on " + process.platform + "-" + process.arch);
+const mapped = new Bun.Transpiler({ loader: "ts", sourcemap: "inline" }).transformSync("export const a: number = 1;\nexport const b = a;\n");
+const footer = typeof mapped === "string" ? mapped.match(/\/\/# sourceMappingURL=data:application\/json;base64,([A-Za-z0-9+\/=]+)\s*$/) : null;
+if (!footer) throw new Error("sourcemap: inline did not append a source map");
+const inlineMap = JSON.parse(Buffer.from(footer[1], "base64").toString());
+if (inlineMap.version !== 3 || typeof inlineMap.mappings !== "string" || inlineMap.mappings.length === 0) throw new Error("sourcemap: inline map is not a v3 map with mappings");
+const external = new Bun.Transpiler({ loader: "ts", sourcemap: "external" }).transformSync("export const a: number = 1;");
+if (typeof external !== "object" || typeof external.code !== "string" || external.code.includes("sourceMappingURL") || JSON.parse(external.map).version !== 3) throw new Error("sourcemap: external did not return { code, map }");
+if (typeof new Bun.Transpiler({ loader: "ts" }).transformSync("export const a = 1;") !== "string") throw new Error("transformSync without sourcemap must return a string");
+console.log("transpiler sourcemap ok on " + process.platform + "-" + process.arch);
 const { lockdown } = await import("bun:jsc");
 let outside = "allowed"; try { lockdown(); } catch (error) { outside = error.message; }
 if (outside !== "lockdown() can only be called inside a Worker" || typeof Bun !== "object") throw new Error("lockdown outside a Worker: " + outside);
