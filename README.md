@@ -23,7 +23,8 @@ lists every behavior that changes.
    `experimentalDecorators` / `emitDecoratorMetadata` and is about 100 times slower per file; without
    a map, server stack traces point at the generated `.js` instead of the `.ts` you wrote.
 
-4. **Monotonic `fs.watch` duplicate suppression** (since `1.4.5+absolute.2`). POSIX file watchers
+4. **Monotonic `fs.watch` duplicate suppression** (since `1.4.5+absolute.2`;
+   [oven-sh/bun#50166](https://github.com/oven-sh/bun/issues/50166)). POSIX file watchers
    used wall-clock milliseconds for their one-millisecond duplicate window. A backward clock
    adjustment suppressed real edits to the same path, permanently losing the update unless another
    edit arrived. The patch uses real monotonic time, preserving the duplicate window and distinct

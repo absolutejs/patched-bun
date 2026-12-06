@@ -1,4 +1,5 @@
 **New in `1.4.5+absolute.2`: file watching survives backward clock corrections.**
+Tracked upstream as [oven-sh/bun#50166](https://github.com/oven-sh/bun/issues/50166).
 POSIX `fs.watch` deduplicated events using wall-clock elapsed time. A backward
 adjustment made a real change look like a duplicate and silently dropped it.
 The watcher now uses real monotonic time; the one-millisecond duplicate window
