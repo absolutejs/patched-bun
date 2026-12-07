@@ -14,7 +14,7 @@ stock Bun 1.4.5 (oven-sh/bun@a7733435).
 c-ares, SQLite, llhttp, BoringSSL, zlib and zstd. This build has all of it. None of it touches
 the code the patches change.
 
-**New in `1.4.5+absolute.1`: `sourcemap` on `new Bun.Transpiler()`.** Stock Bun accepts the option
+**Since `1.4.5+absolute.1`: `sourcemap` on `new Bun.Transpiler()`.** Stock Bun accepts the option
 and ignores it. Here:
 
 - `sourcemap: "inline"` or `true`: `transformSync` / `transform` return the code as a string with
@@ -57,13 +57,13 @@ and layout. Each zip has a `-profile` companion with the unstripped binary and s
 
 Verified before release: every binary has the right format for its platform; React Fast Refresh,
 lockdown and the source map option behave correctly on linux x64, x64 musl, arm64 and arm64 musl;
-Bun's transpiler suite and lockdown tests pass; Bun's `bun:jsc` and Worker suites fail the same tests as stock Bun 1.4.5 and no
-others; checksums in `SHASUMS256.txt`.
+Bun's transpiler suite and lockdown tests pass; the `fs.watch` clock test passes on linux x64; Bun's `bun:jsc`, Worker and `fs.watch` suites fail
+the same tests as stock Bun 1.4.5 and no others; checksums in `SHASUMS256.txt`.
 
 The AbsoluteJS CLI installs the right one for you; you do not need to download it by hand. macOS
 binaries carry the build's ad-hoc signature (with Bun's JIT entitlements), not a Developer ID
 signature, and Windows binaries are not Authenticode-signed, so a browser download may show a
 Gatekeeper or SmartScreen prompt. Verify a manual download with `sha256sum -c SHASUMS256.txt`.
 
-Build identity: `bun -v` and `Bun.version` report `1.4.5+absolute.1`. Install with BVM 0.1.5 or
-later. The `+absolute.1` suffix is SemVer build metadata, preserving upstream version precedence.
+Build identity: `bun -v` and `Bun.version` report `1.4.5+absolute.2`. Install with BVM 0.1.5 or
+later. The `+absolute.2` suffix is SemVer build metadata, preserving upstream version precedence.

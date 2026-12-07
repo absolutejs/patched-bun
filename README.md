@@ -113,7 +113,7 @@ Bun without it; search AbsoluteJS for `BUN-TRANSPILER-SOURCEMAP-LEGACY` to remov
 
 ## Build identity
 
-The prepared release is `1.4.5+absolute.2` (`bun-v1.4.5+absolute.2`). `bun -v`,
+The current release is `1.4.5+absolute.2` (`bun-v1.4.5+absolute.2`). `bun -v`,
 `bun --version`, and `Bun.version` embed that identity in the executable.
 `bun --revision` appends the upstream commit within the build metadata.
 The numeric upstream version remains unchanged for compatibility. Use BVM
@@ -125,10 +125,8 @@ the identity as well as React Fast Refresh, lockdown and source map behavior. Ex
 unchanged until a new build is explicitly built and installed.
 
 Clock regression verification: `scripts/verify-fs-watch-clock.sh /absolute/path/to/bun`
-compiles a Linux-only test interposer and moves only that child process's wall clock forward/backward.
-It does not change the machine clock. Both `1.4.4+absolute.2` and `1.4.5+absolute.1` fail the
-backward-step case. The native diagnostic `1.4.5+absolute.2` build passes this test,
-362 upstream watcher/transpiler tests, and both lockdown tests. AbsoluteJS's
-browser regression also passes 200 edits while repeatedly shifting only the
-dev-server process clock, preserving React and island state. Cross-platform
-release verification remains required; this diagnostic build is not published.
+compiles a Linux-only test interposer and moves only that child process's wall clock forward and
+backward. It does not change the machine clock. `1.4.5+absolute.1` fails the backward-step case;
+the released `1.4.5+absolute.2` linux-x64 binary passes it, and `verify.sh` runs it before every
+release. On that binary Bun's `fs.watch` suite gives the same results as stock Bun 1.4.5
+(66 pass, 0 fail).
