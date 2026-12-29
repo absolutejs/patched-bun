@@ -15,3 +15,5 @@ set -eo pipefail
     -in x64.txt -sigfile <(base64 -d x64.txt.sig)
 tail -4 x64.txt | (cd "$DIST" && sha256sum -c -)
 ```
+
+See the [compatibility follow-up](compatibility.md) for the later service, worker, browser and checker results.
