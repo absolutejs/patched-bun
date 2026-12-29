@@ -1,0 +1,24 @@
+AbsoluteJS local build evidence, 2026-12-29
+Candidate 1.5.0+absolute.1. Partial x64 validation only. No release authorization.
+Recipe 047111c526df60c19d4a9a8d2695ae0d1b2f0774
+Upstream bun-v1.5.0 9749a871ac9f4fec0bc51eea60116890314e5e37
+Patched and stamped source Git tree cbb59cef0d5ca9f794ac5036cbcbb704d625ed43
+Linux x64 host, Bun 1.5.0 (9749a871a), Clang/LLD 23.1.2, rustc 1.102.0-nightly (5f4effd57)
+Linux x64 GNU and Windows x64. Release, baseline, LTO on, canary off.
+Linux build resumed from partial compilation with two jobs. Windows build used two jobs.
+Both report 1.5.0+absolute.1.9749a871a. Both passed native Fast Refresh, worker lockdown,
+source map (inline, external, linked), process IPC, file change and JIT, AOT and
+matching-runtime standalone program smoke checks. Windows was executed via PowerShell.
+Linux also passed the POSIX clock step regression and upstream transpiler (730)
+and lockdown (2) tests. No other architecture was executed or verified here.
+AbsoluteJS f85e2cfb passed 62 focused tests, package build, changelog, typecheck
+and copied-executable native integration (42 assertions) on Linux.
+vue-check 1974827 passed 22 tests and typechecked 28 files on both platforms.
+All three fixture runs per command detected one deliberate error on each OS.
+No corpus performance claim. The full target matrix and service-level tests remain open.
+
+SHA-256 of local archives
+8b8517f45fa5e69835344a7fbea053de2cca39adeaf69fbc25e59edf82f7a3c8  bun-linux-x64-profile.zip
+8815ee02b09442e94e4651ffa97f9fd8f34a250d280d0284531adbad3104bad3  bun-linux-x64.zip
+d8a19d0e3b2044c1374864c492bfe23d9df0faad907e349a549987022b234c30  bun-windows-x64-profile.zip
+d239643cec75a17f17528d3edd63b4cb77e33a2e297fb98f09f36269118fd01f  bun-windows-x64.zip
