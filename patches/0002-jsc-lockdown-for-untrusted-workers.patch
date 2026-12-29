@@ -1,5 +1,5 @@
 diff --git a/packages/bun-types/jsc.d.ts b/packages/bun-types/jsc.d.ts
-index d97a48b7..68d220bd 100644
+index 164c3b8d6..1a3fe9ee9 100644
 --- a/packages/bun-types/jsc.d.ts
 +++ b/packages/bun-types/jsc.d.ts
 @@ -100,6 +100,31 @@ declare module "bun:jsc" {
@@ -35,13 +35,13 @@ index d97a48b7..68d220bd 100644
     * Returns statistics about the JavaScript heap, including a count of the
     * live objects of each type. See {@link HeapStats} for what each field
 diff --git a/src/jsc/bindings/ZigGlobalObject.cpp b/src/jsc/bindings/ZigGlobalObject.cpp
-index 7f4ae0c3..46d18585 100644
+index cedbd9ee5..3332935d8 100644
 --- a/src/jsc/bindings/ZigGlobalObject.cpp
 +++ b/src/jsc/bindings/ZigGlobalObject.cpp
-@@ -3720,6 +3720,14 @@ JSC::JSPromise* GlobalObject::moduleLoaderImportModule(JSGlobalObject* jsGlobalO
+@@ -4540,6 +4540,14 @@ JSC::JSPromise* GlobalObject::moduleLoaderImportModule(JSGlobalObject* jsGlobalO
+ 
      VM& vm = JSC::getVM(globalObject);
      auto scope = DECLARE_THROW_SCOPE(vm);
- 
 +    // After `lockdown()` from "bun:jsc", code in this global can no longer load
 +    // modules: a sandbox that strips host globals would otherwise hand them back
 +    // through `import("node:child_process")` or `import("bun:ffi")`.
@@ -50,28 +50,27 @@ index 7f4ae0c3..46d18585 100644
 +        return JSC::JSPromise::rejectedPromiseWithCaughtException(globalObject, scope);
 +    }
 +
+     Bun::noteImportCallForLint(globalObject);
+ 
      {
-         JSC::JSPromise* result = NodeVM::importModule(globalObject, moduleNameValue, parameters, sourceOrigin);
-         RETURN_IF_EXCEPTION(scope, nullptr);
 diff --git a/src/jsc/bindings/ZigGlobalObject.h b/src/jsc/bindings/ZigGlobalObject.h
-index a829e8b3..0d8b1a6c 100644
+index 56d296ee2..4064f063a 100644
 --- a/src/jsc/bindings/ZigGlobalObject.h
 +++ b/src/jsc/bindings/ZigGlobalObject.h
-@@ -366,6 +366,9 @@ public:
-     Ref<Bun::GlobalEventScope> globalEventScope;
-     RefPtr<WebCore::MessagePort> m_nodeParentPort;
-     bool m_nodeWorkerEntrySettled { false };
-+    // Set by `lockdown()` from "bun:jsc": once true, every import() in this
-+    // global rejects. One-way.
+@@ -314,6 +314,8 @@ public:
+     size_t holdRejectedPromises() { return m_aboutToBeNotifiedRejectedPromises.hold(this); }
+     void releaseRejectedPromises(size_t mark) { m_aboutToBeNotifiedRejectedPromises.release(this, mark); }
+     ALWAYS_INLINE void* bunVM() const { return m_bunVM; }
++    // One-way worker lockdown, set by bun:jsc.
 +    bool m_moduleLoadingLockedDown { false };
+     bool isThreadLocalDefaultGlobalObject = false;
  
-     void resetOnEachMicrotaskTick();
- 
+     JSObject* subtleCrypto() { return m_subtleCryptoObject.getInitializedOnMainThread(this); }
 diff --git a/src/jsc/modules/BunJSCModule.h b/src/jsc/modules/BunJSCModule.h
-index da51a37f..2c6a08b9 100644
+index 35a326cc5..a453e7deb 100644
 --- a/src/jsc/modules/BunJSCModule.h
 +++ b/src/jsc/modules/BunJSCModule.h
-@@ -991,10 +991,45 @@ JSC_DEFINE_HOST_FUNCTION(functionBytecodeOrderStats, (JSGlobalObject * globalObj
+@@ -970,10 +970,45 @@ JSC_DEFINE_HOST_FUNCTION(functionBytecodeOrderStats, (JSGlobalObject * globalObj
      return JSValue::encode(result);
  }
  
@@ -118,7 +117,7 @@ index da51a37f..2c6a08b9 100644
  
      putNativeFn(Identifier::fromString(vm, "bytecodeOrderStats"_s), functionBytecodeOrderStats);
  
-@@ -1012,6 +1047,7 @@ DEFINE_NATIVE_MODULE(BunJSC)
+@@ -991,6 +1026,7 @@ DEFINE_NATIVE_MODULE(BunJSC)
      putNativeFn(Identifier::fromString(vm, "samplingProfilerStackTraces"_s), functionSamplingProfilerStackTraces);
      putNativeFn(Identifier::fromString(vm, "noInline"_s), functionNeverInlineFunction);
      putNativeFn(Identifier::fromString(vm, "isRope"_s), functionIsRope);
@@ -128,7 +127,7 @@ index da51a37f..2c6a08b9 100644
      putNativeFn(Identifier::fromString(vm, "noOSRExitFuzzing"_s), functionNoOSRExitFuzzing);
 diff --git a/test/js/bun/jsc/lockdown-fixture.ts b/test/js/bun/jsc/lockdown-fixture.ts
 new file mode 100644
-index 00000000..115e54c7
+index 000000000..115e54c77
 --- /dev/null
 +++ b/test/js/bun/jsc/lockdown-fixture.ts
 @@ -0,0 +1,36 @@
@@ -170,7 +169,7 @@ index 00000000..115e54c7
 +});
 diff --git a/test/js/bun/jsc/lockdown.test.ts b/test/js/bun/jsc/lockdown.test.ts
 new file mode 100644
-index 00000000..66340e3d
+index 000000000..66340e3d3
 --- /dev/null
 +++ b/test/js/bun/jsc/lockdown.test.ts
 @@ -0,0 +1,32 @@

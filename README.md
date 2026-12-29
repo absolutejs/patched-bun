@@ -1,7 +1,7 @@
 # AbsoluteJS patched Bun
 
-Bun 1.4.5 plus four changes AbsoluteJS needs and upstream has not shipped, one patch file each in
-[`patches/`](patches). Everything else is stock Bun 1.4.5; [Differences from stock Bun](#differences-from-stock-bun-145)
+Bun 1.5.0 plus four changes AbsoluteJS needs and upstream has not shipped, one patch file each in
+[`patches/`](patches). Everything else is stock Bun 1.5.0; [Differences from stock Bun](#differences-from-stock-bun-150)
 lists every behavior that changes.
 
 1. **`reactFastRefresh` on `new Bun.Transpiler()`** ([oven-sh/bun#32919](https://github.com/oven-sh/bun/issues/32919),
@@ -18,7 +18,7 @@ lists every behavior that changes.
 3. **`sourcemap` on `new Bun.Transpiler()`** (since `1.4.5+absolute.1`;
    [oven-sh/bun#30538](https://github.com/oven-sh/bun/issues/30538), closed as not planned, patch
    from the unmerged [oven-sh/bun#30540](https://github.com/oven-sh/bun/pull/30540) rebased onto
-   1.4.5). Stock Bun accepts the option and ignores it, so `transformSync` can never return a source
+   1.5.0). Stock Bun accepts the option and ignores it, so `transformSync` can never return a source
    map. AbsoluteJS transpiles each Angular file with `Bun.Transpiler`, because `Bun.build` ignores
    `experimentalDecorators` / `emitDecoratorMetadata` and is about 100 times slower per file; without
    a map, server stack traces point at the generated `.js` instead of the `.ts` you wrote.
@@ -28,14 +28,14 @@ lists every behavior that changes.
    used wall-clock milliseconds for their one-millisecond duplicate window. A backward clock
    adjustment suppressed real edits to the same path, permanently losing the update unless another
    edit arrived. The patch uses real monotonic time, preserving the duplicate window and distinct
-   path/event delivery. Windows already uses the monotonic libuv loop clock.
+   path/event delivery. The patch changes only the POSIX watcher.
 
-## Differences from stock Bun 1.4.5
+## Differences from stock Bun 1.5.0
 
 Besides the watcher correction below, code that does not use the three transpiler/sandbox
-options behaves as on stock Bun 1.4.5.
+options behaves as on stock Bun 1.5.0.
 
-| What you call | Stock Bun 1.4.5 | This build | Patch |
+| What you call | Stock Bun 1.5.0 | This build | Patch |
 |---|---|---|---|
 | `new Bun.Transpiler({ reactFastRefresh: true })` | option ignored; no `$RefreshReg$` / `$RefreshSig$` calls | calls are emitted, as `Bun.build` does | 0001 |
 | POSIX `fs.watch` during a backward wall-clock adjustment | real edits can be discarded | real edits still emit; exact duplicates within 1 ms remain suppressed | 0004 |
@@ -51,9 +51,8 @@ an object here. `transform` (async) follows the same rules as `transformSync`. B
 accepts the option silently, test for support by behavior (transform a line with
 `sourcemap: "inline"` and look for `sourceMappingURL=`), not by whether the option is accepted.
 
-Still present, because Bun 1.4.5 has it: a tagged template or `String.raw` with non-ASCII text
-gets escapes in its raw strings ([oven-sh/bun#8745](https://github.com/oven-sh/bun/issues/8745)).
-Upstream fixed it for Bun 1.4.6 inside a change too large to carry as a patch.
+The tagged template Unicode fix ([oven-sh/bun#8745](https://github.com/oven-sh/bun/issues/8745))
+is included upstream.
 
 ## What is in this repo
 
@@ -95,12 +94,16 @@ optimization traced in Bun's CI) is not used.
 ## Build and release (from a Linux x64 machine, no CI)
 
 ```bash
-sudo scripts/setup-cross.sh   # once: macOS SDK, Windows sysroot, glibc/musl/Android/FreeBSD sysroots (Bun's own installers)
+sudo scripts/setup-cross.sh   # once: macOS SDK, Windows sysroot, glibc/musl/Android sysroots
 scripts/preflight.sh          # toolchain, memory and disk check
 scripts/build.sh              # every target; TARGETS="linux-x64 darwin-aarch64" for a subset
 scripts/verify.sh             # formats, React refresh, lockdown and source map behavior (native, and Docker for musl/arm64), checksums
 scripts/release.sh            # push this repo, GitHub release with every zip + SHASUMS256.txt
 ```
+
+On Windows x64, run `./scripts/verify-windows.ps1 -Archive path/to/bun-windows-x64.zip` in PowerShell with the matching checksum list beside the archive. This runs the patched executable on Windows and exercises worker lockdown, Fast Refresh, source maps, IPC, file watching and the three compiler smoke tests. Use trusted local outputs or authenticate the checksum list first.
+
+The first FreeBSD build downloads the 14.4 base archive per architecture, checks the SHA-256 pinned by Bun and caches the extracted sysroot under the user cache directory. Linux x64 verification includes JIT, standalone AOT and a separate AOT program executed by the matching runtime.
 
 ## When upstream ships the fixes
 
@@ -113,7 +116,7 @@ Bun without it; search AbsoluteJS for `BUN-TRANSPILER-SOURCEMAP-LEGACY` to remov
 
 ## Build identity
 
-The current release is `1.4.5+absolute.2` (`bun-v1.4.5+absolute.2`). `bun -v`,
+This branch targets `1.5.0+absolute.1` (`bun-v1.5.0+absolute.1`). `bun -v`,
 `bun --version`, and `Bun.version` embed that identity in the executable.
 `bun --revision` appends the upstream commit within the build metadata.
 The numeric upstream version remains unchanged for compatibility. Use BVM

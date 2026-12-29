@@ -1,5 +1,5 @@
 diff --git a/docs/runtime/transpiler.mdx b/docs/runtime/transpiler.mdx
-index 1c276545..241b67b6 100644
+index 92024d4bf..6c80d1c57 100644
 --- a/docs/runtime/transpiler.mdx
 +++ b/docs/runtime/transpiler.mdx
 @@ -15,7 +15,7 @@ const transpiler = new Bun.Transpiler({
@@ -20,7 +20,7 @@ index 1c276545..241b67b6 100644
  
  ```js
  const transpiler = new Bun.Transpiler({ loader: "jsx" });
-@@ -84,6 +84,30 @@ If your code uses a macro, the transpiler may spawn a new copy of Bun's JavaScri
+@@ -82,6 +82,30 @@ The `.transform()` method runs the transpiler in Bun's worker threadpool, so run
  
  </Accordion>
  
@@ -51,7 +51,7 @@ index 1c276545..241b67b6 100644
  ## `.scan()`
  
  The `.scan()` method scans source code and returns a list of its imports and exports, plus metadata about each one. [Type-only](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-8.html#type-only-imports-and-export) imports and exports are ignored.
-@@ -226,6 +250,12 @@ interface TranspilerOptions {
+@@ -224,6 +248,12 @@ interface TranspilerOptions {
    // Typically improves performance and decreases bundle size
    // Default: false
    inline?: boolean,
@@ -64,7 +64,7 @@ index 1c276545..241b67b6 100644
  }
  
  // Map import paths to macros
-@@ -243,8 +273,10 @@ interface MacroMap {
+@@ -241,8 +271,10 @@ interface MacroMap {
  class Bun.Transpiler {
    constructor(options: TranspilerOptions)
  
@@ -78,10 +78,10 @@ index 1c276545..241b67b6 100644
    scan(code: string): {exports: string[], imports: Import[]}
    scanImports(code: string): Import[]
 diff --git a/packages/bun-types/bun.d.ts b/packages/bun-types/bun.d.ts
-index 87177a4d..1d82edf0 100644
+index 46c5ff662..4653eb67f 100644
 --- a/packages/bun-types/bun.d.ts
 +++ b/packages/bun-types/bun.d.ts
-@@ -2944,7 +2944,17 @@ declare module "bun" {
+@@ -3085,7 +3085,17 @@ declare module "bun" {
      };
    }
  
@@ -100,7 +100,7 @@ index 87177a4d..1d82edf0 100644
      /**
       * Replace key with value. Value must be a JSON string.
       * @example
-@@ -3076,8 +3086,53 @@ declare module "bun" {
+@@ -3217,8 +3227,53 @@ declare module "bun" {
       * @default false
       */
      replMode?: boolean;
@@ -154,7 +154,7 @@ index 87177a4d..1d82edf0 100644
    /**
     * Quickly transpile TypeScript, JSX, or JS to modern JavaScript.
     *
-@@ -3097,36 +3152,47 @@ declare module "bun" {
+@@ -3238,36 +3293,47 @@ declare module "bun" {
     * `
     * ```
     */
@@ -188,7 +188,7 @@ index 87177a4d..1d82edf0 100644
       * Transpile code from TypeScript or JSX into valid JavaScript.
       * This function does not resolve imports.
       * @param code The code to transpile
-      * @param ctx An object to pass to macros
+      * @param ctx An object to pass to macros. They receive a copy, as if by `structuredClone()`
       */
 -    transformSync(code: Bun.StringOrBuffer, ctx: object): string;
 +    transformSync(code: Bun.StringOrBuffer, ctx: object): TranspilerTransformReturn<SM>;
@@ -210,10 +210,10 @@ index 87177a4d..1d82edf0 100644
      /**
       * Get a list of import paths and paths from a TypeScript, JSX, TSX, or JavaScript file.
 diff --git a/src/runtime/api/JSTranspiler.rs b/src/runtime/api/JSTranspiler.rs
-index 9039aa10..5c73a4c3 100644
+index 408211224..752353500 100644
 --- a/src/runtime/api/JSTranspiler.rs
 +++ b/src/runtime/api/JSTranspiler.rs
-@@ -603,6 +603,11 @@ impl Config {
+@@ -593,6 +593,11 @@ impl Config {
  pub(crate) struct TransformTask {
      pub input_code: ThreadIsolated<StringOrBuffer<'static>>,
      pub output_code: BunString,
@@ -225,7 +225,7 @@ index 9039aa10..5c73a4c3 100644
      pub transpiler: core::mem::ManuallyDrop<Transpiler::Transpiler<'static>>,
      pub log: bun_ast::Log,
      pub err: Option<Error>,
-@@ -658,6 +663,11 @@ impl TransformTask {
+@@ -641,6 +646,11 @@ impl TransformTask {
          let task = TransformTask {
              input_code,
              output_code: BunString::EMPTY,
@@ -234,10 +234,10 @@ index 9039aa10..5c73a4c3 100644
 +                .transform
 +                .source_map
 +                .unwrap_or(api::SourceMapMode::None),
-             transpiler: transpiler_copy,
              macro_map: clone_macro_map(&config.macro_map),
              tsconfig: config
-@@ -765,11 +775,15 @@ impl TransformTask {
+                 .tsconfig
+@@ -727,11 +737,15 @@ impl TransformTask {
              return;
          };
  
@@ -254,12 +254,12 @@ index 9039aa10..5c73a4c3 100644
          let mut buffer_writer = JSPrinter::BufferWriter::init();
          buffer_writer
              .buffer
-@@ -778,27 +792,64 @@ impl TransformTask {
+@@ -740,27 +754,64 @@ impl TransformTask {
          buffer_writer.reset();
  
          let mut printer = JSPrinter::BufferPrinter::init(buffer_writer);
--        // Same per-call `arena` that `set_arena(&arena)` and `parse()` used.
--        let printed = match self.transpiler.print(
+-        // Same per-call `arena` that `parse()` used.
+-        let printed = match transpiler.print(
 -            &arena,
 -            parse_result,
 -            &mut printer,
@@ -268,12 +268,12 @@ index 9039aa10..5c73a4c3 100644
 -            Ok(n) => n,
 -            Err(err) => {
 +
-+        let mut capture = SourceMapCapture::new(self.transpiler.options.target.is_bun());
++        let capture = SourceMapCapture::new(transpiler.options.target.is_bun());
 +
 +        if !parse_result.empty {
 +            if want_source_map {
-+                let handler = JSPrinter::SourceMapHandler::for_(&mut capture);
-+                if let Err(err) = self.transpiler.print_with_source_map(
++                let handler = &capture;
++                if let Err(err) = transpiler.print_with_source_map(
 +                    &arena,
 +                    parse_result,
 +                    &mut printer,
@@ -284,7 +284,7 @@ index 9039aa10..5c73a4c3 100644
 +                    self.err = Some(err.into());
 +                    return;
 +                }
-+            } else if let Err(err) = self.transpiler.print(
++            } else if let Err(err) = transpiler.print(
 +                &arena,
 +                parse_result,
 +                &mut printer,
@@ -317,29 +317,29 @@ index 9039aa10..5c73a4c3 100644
 +                self.output_code = BunString::clone_utf8(buffer_writer.buffer.list.as_slice());
 +            }
 +            api::SourceMapMode::Inline => {
-+                append_inline_source_map(&mut buffer_writer.buffer, capture.json.list.as_slice());
++                append_inline_source_map(&mut buffer_writer.buffer, capture.json.borrow().list.as_slice());
 +                self.output_code = BunString::clone_utf8(buffer_writer.buffer.list.as_slice());
 +            }
 +            api::SourceMapMode::Linked => {
 +                let mut map_name_buf = [0u8; 32];
 +                let map_name = source_map_url_for(source_path, &mut map_name_buf);
-+                bun_core::handle_oom(buffer_writer.buffer.append(b"\n//# sourceMappingURL="));
-+                bun_core::handle_oom(buffer_writer.buffer.append(map_name));
-+                bun_core::handle_oom(buffer_writer.buffer.append_char(b'\n'));
++                buffer_writer.buffer.append(b"\n//# sourceMappingURL=");
++                buffer_writer.buffer.append(map_name);
++                buffer_writer.buffer.append_char(b'\n');
 +                self.output_code = BunString::clone_utf8(buffer_writer.buffer.list.as_slice());
-+                self.output_map = BunString::clone_utf8(capture.json.list.as_slice());
++                self.output_map = BunString::clone_utf8(capture.json.borrow().list.as_slice());
 +            }
 +            api::SourceMapMode::External => {
 +                self.output_code = BunString::clone_utf8(buffer_writer.buffer.list.as_slice());
-+                self.output_map = BunString::clone_utf8(capture.json.list.as_slice());
++                self.output_map = BunString::clone_utf8(capture.json.borrow().list.as_slice());
 +            }
          }
      }
  
-@@ -833,10 +884,28 @@ impl TransformTask {
+@@ -795,10 +846,28 @@ impl TransformTask {
      }
  
-     fn finish(&mut self, promise: &mut JSPromise, global: &JSGlobalObject) -> JsResult<()> {
+     fn finish(&mut self, promise: &JSPromise, global: &JSGlobalObject) -> JsResult<()> {
 -        promise.settle(
 -            global,
 -            core::mem::take(&mut self.output_code).into_js(global),
@@ -369,24 +369,21 @@ index 9039aa10..5c73a4c3 100644
      }
  }
  
-@@ -1159,7 +1228,9 @@ impl JSTranspiler {
-         macro_js_ctx: MacroJSCtx,
-     ) -> Option<ParseResult<'static>> {
-         let config = self.config.get();
+@@ -980,7 +1049,7 @@ impl JSTranspiler {
+         log: &'p bun_ast::Log,
+     ) -> JsResult<Option<ParseResult<'p>>> {
+         let config = &self.config;
 -        let name = config.default_loader.stdin_name();
-+        // Use the per-call loader for the virtual source name so the sync and
-+        // async paths emit the same map `sources` / footer for the same input.
 +        let name = loader.unwrap_or(config.default_loader).stdin_name();
  
          // In REPL mode, wrap potential object literals in parentheses
          // If code starts with { and doesn't end with ; it might be an object literal
-@@ -1429,26 +1500,193 @@ impl JSTranspiler {
+@@ -1194,20 +1263,53 @@ impl JSTranspiler {
  
          buffer_writer.reset();
          let mut printer = JSPrinter::BufferPrinter::init(buffer_writer);
--        // SAFETY: see `transpiler_mut` — `print` does not re-enter JS.
--        // Same per-call `arena` that `set_arena(&arena)` and `parse()` used.
--        if let Err(err) = unsafe { self.transpiler_mut() }.print(
+-        // Same per-call `arena` that `parse()` used.
+-        if let Err(err) = self.transpiler.get().print(
 -            &arena,
 -            parse_result,
 -            &mut printer,
@@ -395,7 +392,6 @@ index 9039aa10..5c73a4c3 100644
 +
 +        let source_map_mode = self
 +            .config
-+            .get()
 +            .transform
 +            .source_map
 +            .unwrap_or(api::SourceMapMode::None);
@@ -404,14 +400,12 @@ index 9039aa10..5c73a4c3 100644
 +
 +        let source_path = parse_result.source.path.text;
 +
-+        let mut capture = SourceMapCapture::new(is_bun_target);
++        let capture = SourceMapCapture::new(is_bun_target);
 +
 +        let print_result = if want_source_map {
-+            let handler = JSPrinter::SourceMapHandler::for_(&mut capture);
-+            // SAFETY: see `transpiler_mut` — `print_with_source_map` does not
-+            // re-enter JS. Same per-call `arena` that `set_arena(&arena)` /
-+            // `parse()` used.
-+            unsafe { self.transpiler_mut() }.print_with_source_map(
++            let handler = &capture;
++
++            self.transpiler.get().print_with_source_map(
 +                &arena,
 +                parse_result,
 +                &mut printer,
@@ -420,9 +414,8 @@ index 9039aa10..5c73a4c3 100644
 +                None,
 +            )
 +        } else {
-+            // SAFETY: see `transpiler_mut` — `print` does not re-enter JS.
-+            // Same per-call `arena` that `set_arena(&arena)` / `parse()` used.
-+            unsafe { self.transpiler_mut() }.print(
++
++            self.transpiler.get().print(
 +                &arena,
 +                parse_result,
 +                &mut printer,
@@ -447,6 +440,8 @@ index 9039aa10..5c73a4c3 100644
          self.buffer_writer.set(Some(buffer_writer));
          result
      }
+@@ -1219,6 +1321,141 @@ fn clone_for_macros(global: &JSGlobalObject, value: JSValue) -> JsResult<Box<[u8
+     (value.serialize(global, jsc::SerializeFor::Storage)).map(Vec::into_boxed_slice)
  }
  
 +/// Produces the JS value returned from `transformSync` / `transform`.
@@ -471,27 +466,27 @@ index 9039aa10..5c73a4c3 100644
 +        }
 +        api::SourceMapMode::Inline => {
 +            // Append the inline footer to the printer's buffer before the final copy.
-+            append_inline_source_map(&mut buffer_writer.buffer, capture.json.list.as_slice());
++            append_inline_source_map(&mut buffer_writer.buffer, capture.json.borrow().list.as_slice());
 +            bun_string_jsc::create_utf8_for_js(global, buffer_writer.buffer.list.as_slice())
 +        }
 +        api::SourceMapMode::Linked => {
 +            // Reference a sibling `.map` file the caller is expected to write.
 +            let mut map_name_buf = [0u8; 32];
 +            let map_name = source_map_url_for(source_path, &mut map_name_buf);
-+            bun_core::handle_oom(buffer_writer.buffer.append(b"\n//# sourceMappingURL="));
-+            bun_core::handle_oom(buffer_writer.buffer.append(map_name));
-+            bun_core::handle_oom(buffer_writer.buffer.append_char(b'\n'));
++            buffer_writer.buffer.append(b"\n//# sourceMappingURL=");
++            buffer_writer.buffer.append(map_name);
++            buffer_writer.buffer.append_char(b'\n');
 +
 +            create_code_map_object(
 +                global,
 +                buffer_writer.buffer.list.as_slice(),
-+                capture.json.list.as_slice(),
++                capture.json.borrow().list.as_slice(),
 +            )
 +        }
 +        api::SourceMapMode::External => create_code_map_object(
 +            global,
 +            buffer_writer.buffer.list.as_slice(),
-+            capture.json.list.as_slice(),
++            capture.json.borrow().list.as_slice(),
 +        ),
 +    }
 +}
@@ -500,7 +495,7 @@ index 9039aa10..5c73a4c3 100644
 +/// from the synchronous and asynchronous transform paths.
 +pub(crate) struct SourceMapCapture {
 +    /// v3 JSON map filled in by `on_source_map_chunk`.
-+    pub json: bun_core::MutableString,
++    pub json: core::cell::RefCell<bun_core::MutableString>,
 +    /// `target: "bun"` makes the printer emit packed `InternalSourceMap`
 +    /// chunks instead of VLQ; those are re-encoded before JSON emission.
 +    pub is_internal_format: bool,
@@ -509,30 +504,32 @@ index 9039aa10..5c73a4c3 100644
 +impl SourceMapCapture {
 +    pub(crate) fn new(is_internal_format: bool) -> Self {
 +        Self {
-+            json: bun_core::MutableString::init_empty(),
++            json: core::cell::RefCell::new(bun_core::MutableString::init_empty()),
 +            is_internal_format,
 +        }
 +    }
 +
 +    /// Emit a valid empty v3 map for `source` (no AST to print).
-+    pub(crate) fn write_empty(&mut self, source: &bun_ast::Source) -> Result<(), bun_sourcemap::Error> {
++    pub(crate) fn write_empty(&self, source: &bun_ast::Source) -> Result<(), bun_sourcemap::Error> {
 +        let empty_chunk = bun_sourcemap::Chunk::init_empty();
 +        // A zero-length buffer is valid in either chunk format.
-+        empty_chunk.print_source_map_contents::<false>(source, &mut self.json, true)
++        empty_chunk.print_source_map_contents::<false>(source, &mut self.json.borrow_mut(), true)
 +    }
 +}
 +
 +impl JSPrinter::OnSourceMapChunk for SourceMapCapture {
 +    fn on_source_map_chunk(
-+        &mut self,
++        &self,
 +        chunk: bun_sourcemap::Chunk,
 +        source: &bun_ast::Source,
++        _: &mut bun_core::MutableString,
++        _: Option<&JSPrinter::analyze_transpiled_module::ModuleInfo>,
 +    ) -> JSPrinter::Result<()> {
 +        if self.is_internal_format {
 +            // Re-encode the packed internal chunk to VLQ first.
-+            chunk.print_source_map_contents_from_internal::<false>(source, &mut self.json, true)
++            chunk.print_source_map_contents_from_internal::<false>(source, &mut self.json.borrow_mut(), true)
 +        } else {
-+            chunk.print_source_map_contents::<false>(source, &mut self.json, true)
++            chunk.print_source_map_contents::<false>(source, &mut self.json.borrow_mut(), true)
 +        }
 +        .map_err(|_| JSPrinter::Error::WriteFailed)
 +    }
@@ -561,7 +558,9 @@ index 9039aa10..5c73a4c3 100644
 +fn append_inline_source_map(buf: &mut bun_core::MutableString, map_json: &[u8]) {
 +    const PREFIX: &[u8] = b"\n//# sourceMappingURL=data:application/json;base64,";
 +    let encode_len = bun_core::base64::encode_len(map_json);
-+    let dest = bun_core::handle_oom(buf.writable_n_bytes(PREFIX.len() + encode_len + 1));
++    let start = buf.list.len();
++    buf.list.resize(start + PREFIX.len() + encode_len + 1, 0);
++    let dest = &mut buf.list[start..];
 +    dest[..PREFIX.len()].copy_from_slice(PREFIX);
 +    bun_core::base64::encode(&mut dest[PREFIX.len()..PREFIX.len() + encode_len], map_json);
 +    dest[PREFIX.len() + encode_len] = b'\n';
@@ -584,10 +583,10 @@ index 9039aa10..5c73a4c3 100644
      global: &JSGlobalObject,
      named_exports: &mut bun_ast::ast_result::NamedExports,
 diff --git a/src/runtime/api/Transpiler.bind.ts b/src/runtime/api/Transpiler.bind.ts
-index 5f034092..41e508b9 100644
+index 3beeb3687..62f22f7b9 100644
 --- a/src/runtime/api/Transpiler.bind.ts
 +++ b/src/runtime/api/Transpiler.bind.ts
-@@ -74,7 +74,6 @@ export const Transpiler = b.class({
+@@ -88,7 +88,6 @@ export const Transpiler = b.class({
        ...method,
        args: { code, loaderOrContext: b.any, context: b.any },
        expected: expected("transformSync"),
@@ -596,12 +595,12 @@ index 5f034092..41e508b9 100644
    },
  });
 diff --git a/src/sourcemap/Chunk.rs b/src/sourcemap/Chunk.rs
-index 792d1cac..1c818610 100644
+index 3dde609dc..9dae3b583 100644
 --- a/src/sourcemap/Chunk.rs
 +++ b/src/sourcemap/Chunk.rs
-@@ -47,6 +47,21 @@ impl Chunk {
-         unsafe { core::ptr::read(self) }
-     }
+@@ -105,6 +105,21 @@ impl Chunk {
+     // `pub fn deinit` dropped — body only freed `self.buffer`, which `Drop` on
+     // `MutableString` handles automatically.
  
 +    /// `chunk.buffer` holds a VLQ "mappings" string; emit the v3 JSON map.
 +    pub fn print_source_map_contents<const ASCII_ONLY: bool>(
@@ -622,10 +621,10 @@ index 792d1cac..1c818610 100644
      /// to a standard VLQ "mappings" string before emitting JSON.
      pub fn print_source_map_contents_from_internal<const ASCII_ONLY: bool>(
 diff --git a/test/bundler/transpiler/transpiler.test.js b/test/bundler/transpiler/transpiler.test.js
-index 02ec0c3d..dd20d888 100644
+index 8e8ad7a4e..b8090ecd4 100644
 --- a/test/bundler/transpiler/transpiler.test.js
 +++ b/test/bundler/transpiler/transpiler.test.js
-@@ -6935,3 +6935,336 @@ export function App() {
+@@ -7385,3 +7385,336 @@ export function App() {
      expect(out).not.toContain("$RefreshReg$");
    });
  });
@@ -964,7 +963,7 @@ index 02ec0c3d..dd20d888 100644
 +});
 diff --git a/test/integration/bun-types/fixture/transpiler.ts b/test/integration/bun-types/fixture/transpiler.ts
 new file mode 100644
-index 00000000..56a49cfc
+index 000000000..56a49cfcc
 --- /dev/null
 +++ b/test/integration/bun-types/fixture/transpiler.ts
 @@ -0,0 +1,78 @@

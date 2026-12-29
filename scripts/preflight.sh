@@ -14,10 +14,13 @@ need libtoolize "sudo apt install libtool libtool-bin"
 need pkg-config "sudo apt install pkg-config"
 need nasm "sudo apt install nasm"
 need xz "sudo apt install xz-utils"
+need curl "sudo apt install curl"
+need sha256sum "sudo apt install coreutils"
+need unzip "sudo apt install unzip"
 need zip "sudo apt install zip"
 need rustup "https://rustup.rs"
 need bun "stock bun is used to run the build scripts"
-if command -v clang-23 >/dev/null; then clang-23 --version | head -1 | grep -q '23\.1\.' || echo "  note: Bun 1.4.3 asks for LLVM 23.1.x (scripts/build/ci-images/spec.ts); found $(clang-23 --version | head -1)"; fi
+if command -v clang-23 >/dev/null; then clang-23 --version | head -1 | grep -q '23\.1\.' || echo "  note: Bun 1.5.0 asks for LLVM 23.1.x (scripts/build/ci-images/spec.ts); found $(clang-23 --version | head -1)"; fi
 free_gb=$(free -g | awk '/^Mem:/{print $7}')
 disk_gb=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
 echo "Resources: ${free_gb}GB memory available, ${disk_gb}GB disk free (budget ~10GB per target, ~120GB for all 12; close other heavy work first)"

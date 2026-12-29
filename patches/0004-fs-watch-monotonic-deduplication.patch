@@ -1,6 +1,8 @@
+diff --git a/src/runtime/node/path_watcher.rs b/src/runtime/node/path_watcher.rs
+index 4944c1a87..a88db64f2 100644
 --- a/src/runtime/node/path_watcher.rs
 +++ b/src/runtime/node/path_watcher.rs
-@@ -226,7 +226,7 @@
+@@ -210,7 +210,7 @@ impl ChangeEvent {
      fn should_emit(&self, hash: u64, timestamp: i64, event_type: WatchEventKind) -> bool {
          let time_diff = timestamp - self.timestamp.get();
          if self.timestamp.get() == 0
@@ -9,10 +11,10 @@
              || self.event_type.get() != event_type
              || self.hash.get() != hash
          {
-@@ -253,7 +253,9 @@
+@@ -228,7 +228,9 @@ impl PathWatcher {
      /// `&self`: per-handler state is `Cell`-based, so the emit paths never
      /// need an exclusive `PathWatcher` borrow.
-     fn emit(&self, event_type: WatchEventKind, rel_path: &[u8], is_file: bool) {
+     pub(super) fn emit(&self, event_type: WatchEventKind, rel_path: &[u8], kind: WatchItemKind) {
 -        let timestamp = bun_core::time::milli_timestamp();
 +        // Duplicate suppression measures elapsed time, never wall-clock time.
 +        // NTP/VM clock corrections must not discard real filesystem events.
@@ -20,7 +22,7 @@
          let h = hash(rel_path);
          for (&ctx, ev) in self.handlers.iter() {
              if ev.should_emit(h, timestamp, event_type) {
-@@ -1700,3 +1702,21 @@
+@@ -1250,3 +1252,21 @@ impl Kqueue {
  // ────────────────────────────────────────────────────────────────────────────────
  // Windows stub
  // ────────────────────────────────────────────────────────────────────────────────

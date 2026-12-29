@@ -27,7 +27,8 @@ sudo -u "$SUDO_USER" "$ROOT/scripts/source.sh" >/dev/null
 bootstrap="$SOURCE_DIR/scripts/bootstrap.sh"
 
 sysroots=(/opt/macos-sdk /opt/winsysroot /opt/linux-sysroot-glibc /opt/linux-sysroot-glibc-arm64
-  /opt/linux-sysroot-musl /opt/linux-sysroot-musl-arm64 /opt/android-ndk /opt/freebsd-sysroot /opt/freebsd-sysroot-arm64)
+  /opt/linux-sysroot-musl /opt/linux-sysroot-musl-arm64 /opt/android-ndk)
+if [ -f "$bootstrap" ]; then sysroots+=(/opt/freebsd-sysroot /opt/freebsd-sysroot-arm64); fi
 check_sysroots() {
   local missing=0 path
   for path in "${sysroots[@]}"; do
@@ -38,13 +39,8 @@ check_sysroots() {
 
 # Bun 1.4.3 replaced scripts/bootstrap.sh with scripts/build/ci-images/spec.ts,
 # which generates its CI images' setup instead of keeping installer functions.
-# Its pinned sysroots (macOS SDK 26.5, Windows SDK 10.0.26100, NDK r27c,
-# glibc 2.31, FreeBSD 14.3) are the ones this script already installed from
-# 1.4.x's bootstrap.sh, so on 1.4.3 only what lives inside LLVM's own resource
-# directory has to follow the new LLVM: the Android NDK's builtins and
-# libunwind are linked in, as spec.ts's androidNdk tool does. Windows needs
-# nothing there: Bun links it against the MSVC CRT in /opt/winsysroot, and
-# libclang-rt-23-dev no longer ships Windows builtins anyway (21's did).
+# The 1.5 build fetches verified FreeBSD 14.4 sysroots per architecture
+# without sudo. Keep the Android runtime links in the LLVM resource directory.
 if [ ! -f "$bootstrap" ]; then
   [ -x /usr/lib/llvm-23/bin/clang ] || { echo "LLVM 23 is not installed; run: wget https://apt.llvm.org/llvm.sh -O - | sudo bash -s -- 23 all"; exit 1; }
   echo "=== android runtimes into $(clang --version | head -1)"

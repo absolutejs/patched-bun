@@ -14,9 +14,7 @@
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 
-# name:os:arch:abi:lto — ordered by who needs it first. LTO mirrors Bun's
-# ltoDefault (release + linux/darwin/windows); android and windows-aarch64
-# are forced off by Bun's config (no LTO WebKit prebuilt), freebsd is off.
+# name:os:arch:abi:lto — Bun 1.5 enables LTO for all release targets.
 ALL_TARGETS=(
   "linux-x64:linux:x64::on"
   "darwin-aarch64:darwin:aarch64::on"
@@ -25,11 +23,11 @@ ALL_TARGETS=(
   "linux-aarch64:linux:aarch64::on"
   "linux-x64-musl:linux:x64:musl:on"
   "linux-aarch64-musl:linux:aarch64:musl:on"
-  "windows-aarch64:windows:aarch64::off"
-  "linux-x64-android:linux:x64:android:off"
-  "linux-aarch64-android:linux:aarch64:android:off"
-  "freebsd-x64:freebsd:x64::off"
-  "freebsd-aarch64:freebsd:aarch64::off"
+  "windows-aarch64:windows:aarch64::on"
+  "linux-x64-android:linux:x64:android:on"
+  "linux-aarch64-android:linux:aarch64:android:on"
+  "freebsd-x64:freebsd:x64::on"
+  "freebsd-aarch64:freebsd:aarch64::on"
 )
 wanted="${TARGETS:-}"
 JOBS="${JOBS:-$(nproc)}"
@@ -67,6 +65,10 @@ for entry in "${ALL_TARGETS[@]}"; do
   # default is a canary build, which reports 1.4.0-canary.1, turns on Bun's
   # experimental "bake" server features and makes `bun upgrade` track canary.
   args=(--profile=release --canary=off --os="$os" --arch="$arch" --lto="$lto" --buildDir="$dir" -j"$JOBS")
+  if [ "$os" = freebsd ]; then
+    sysroot=$("$ROOT/scripts/freebsd-sysroot.sh" "$arch")
+    args+=(--freebsd-sysroot="$sysroot")
+  fi
   [ -n "$abi" ] && args+=(--abi="$abi")
   echo "=== $triplet ($(date +%H:%M)) bun scripts/build.ts ${args[*]}" | tee -a "$log"
   start=$(date +%s)
