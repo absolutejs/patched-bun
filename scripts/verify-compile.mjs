@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, watch } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, watch, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -9,6 +9,7 @@ const src = join(tmp, "src");
 const suffix = process.platform === "win32" ? ".exe" : "";
 const jit = join(dest, "jit" + suffix);
 const aot = join(dest, "aot" + suffix);
+const trimmed = join(dest, "trimmed" + suffix);
 const shared = join(dest, "shared");
 const bun = process.execPath;
 
@@ -65,12 +66,15 @@ try {
   writeFileSync(main, 'import { twice } from "./math"; console.log("result", twice(21))');
   run(bun, "build", "--compile", main, "--outfile", jit);
   run(bun, "compile", main, "--outfile", aot);
+  run(bun, "build", "--compile", "--aot", "--trim", main, "--outfile", trimmed);
+  assert.ok(statSync(trimmed).size < statSync(aot).size, "trim should shrink this fixture");
   run(bun, "compile", "--no-compile-runtime", main, "--outfile", shared);
   rmSync(src, { recursive: true });
   assert.equal(run(jit), "result 42");
+  assert.equal(run(trimmed), "result 42");
   assert.equal(run(aot), "result 42");
   assert.equal(run(bun, "--aot-program-file", shared), "result 42");
-  console.log("JIT, AOT and runtime-free AOT passed on " + process.platform);
+  console.log("JIT, AOT, trimmed AOT and runtime-free AOT passed on " + process.platform);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

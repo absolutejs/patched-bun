@@ -101,9 +101,19 @@ scripts/verify.sh             # formats, React refresh, lockdown and source map 
 scripts/release.sh            # push this repo, GitHub release with every zip + SHASUMS256.txt
 ```
 
-On Windows x64, run `./scripts/verify-windows.ps1 -Archive path/to/bun-windows-x64.zip` in PowerShell with the matching checksum list beside the archive. This runs the patched executable on Windows and exercises worker lockdown, Fast Refresh, source maps, IPC, file watching and the three compiler smoke tests. Use trusted local outputs or authenticate the checksum list first.
+The release build passes `--trimmable=on` to Bun's build system. This supplies
+the table Bun uses for ordinary standalone builds and for explicit `--trim`.
+Applications still choose whether to enable experimental API trimming.
 
-The first FreeBSD build downloads the 14.4 base archive per architecture, checks the SHA-256 pinned by Bun and caches the extracted sysroot under the user cache directory. Linux x64 verification includes JIT, standalone AOT and a separate AOT program executed by the matching runtime.
+Use `RESUME=1` to reuse complete targets. The local `absolute-build` record
+checks the target, pinned source, version, patch and recipe files, and both
+archive hashes. Old version-only markers cannot skip a build. After a toolchain
+or SDK change, rebuild without resume. The release script rejects stale records.
+These records are cache checks. The release signature covers the archive hashes.
+
+On Windows x64, run `./scripts/verify-windows.ps1 -Archive path/to/bun-windows-x64.zip` in PowerShell with the matching checksum list beside the archive. This runs the patched executable on Windows and exercises worker lockdown, Fast Refresh, source maps, IPC, file watching and the four compiler smoke tests. Use trusted local outputs or authenticate the checksum list first.
+
+The first FreeBSD build downloads the 14.4 base archive per architecture, checks the SHA-256 pinned by Bun and caches the extracted sysroot under the user cache directory. Linux x64 verification includes JIT, standalone and trimmed AOT, and a separate AOT program executed by the matching runtime.
 
 ## When upstream ships the fixes
 

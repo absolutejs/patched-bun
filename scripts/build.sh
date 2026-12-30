@@ -14,6 +14,8 @@
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 
+. "$ROOT/scripts/build-state.sh"
+
 # name:os:arch:abi:lto — Bun 1.5 enables LTO for all release targets.
 ALL_TARGETS=(
   "linux-x64:linux:x64::on"
@@ -56,15 +58,15 @@ for entry in "${ALL_TARGETS[@]}"; do
   # RESUME=1 picks up an interrupted run. A target is done when both of its
   # zips are in dist and read back intact (they are written last), so only
   # the rest are built; the interrupted target restarts from its build dir.
-  if [ "${RESUME:-}" = 1 ] && [ "$(cat "$dir/absolute-version" 2>/dev/null)" = "$PATCHED_VERSION" ] && unzip -tq "$dist/$triplet.zip" >/dev/null 2>&1 \
-    && unzip -tq "$dist/$triplet-profile.zip" >/dev/null 2>&1; then
+  if [ "${RESUME:-}" = 1 ] && current_build "$name" 2>/dev/null; then
     echo "=== $triplet already built, skipping (RESUME=1)" | tee -a "$log"
     continue
   fi
+  rm -f "$dir/absolute-build"
   # --canary=off as Bun's release pipeline passes (.buildkite/ci.mjs): the
   # default is a canary build, which reports 1.4.0-canary.1, turns on Bun's
   # experimental "bake" server features and makes `bun upgrade` track canary.
-  args=(--profile=release --canary=off --os="$os" --arch="$arch" --lto="$lto" --buildDir="$dir" -j"$JOBS")
+  args=(--profile=release --trimmable=on --canary=off --os="$os" --arch="$arch" --lto="$lto" --buildDir="$dir" -j"$JOBS")
   if [ "$os" = freebsd ]; then
     sysroot=$("$ROOT/scripts/freebsd-sysroot.sh" "$arch")
     args+=(--freebsd-sysroot="$sysroot")
@@ -84,7 +86,10 @@ for entry in "${ALL_TARGETS[@]}"; do
     (cd "$dir" && ./bun-profile "$SOURCE_DIR/scripts/features.mjs" >/dev/null 2>&1) || true
   fi
   zip_dir "$dir" "$triplet-profile" "bun-profile$exe" features.json "bun-profile.pdb" "bun-profile.dSYM"
-  printf '%s\n' "$PATCHED_VERSION" > "$dir/absolute-version"
+  unzip -tq "$dist/$triplet.zip" >/dev/null
+  unzip -tq "$dist/$triplet-profile.zip" >/dev/null
+  build_state "$name" > "$dir/absolute-build.tmp"
+  mv "$dir/absolute-build.tmp" "$dir/absolute-build"
   echo "=== $triplet built in $(( ($(date +%s) - start) / 60 )) min" | tee -a "$log"
 done
 

@@ -4,11 +4,13 @@
 # target in build.sh was built. Creates the public repo on first use.
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
+. "$ROOT/scripts/build-state.sh"
 dist="$SOURCE_DIR/build/dist"
 "$ROOT/scripts/verify.sh"
 expected=$(grep -oE '^  "[a-z0-9-]+:' "$ROOT/scripts/build.sh" | tr -d ' ":')
 missing=()
 for name in $expected; do
+  current_build "$name" || { echo "Missing or stale build for $name. Rebuild before releasing."; exit 1; }
   for zip in "bun-$name.zip" "bun-$name-profile.zip"; do [ -f "$dist/$zip" ] || missing+=("$zip"); done
 done
 [ ${#missing[@]} = 0 ] || { echo "Not releasing; missing: ${missing[*]}"; exit 1; }
