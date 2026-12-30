@@ -1,0 +1,20 @@
+AbsoluteJS local Linux x64 candidate validation, 2026-12-30
+1.5.0+absolute.1. Private test build only. No release authorization.
+Recipe e4978137d69f9ba01cdd99e998eea6c86fae3530
+Recipe tree ff6ebff35f453966febc61785f618e5782bf3384
+Upstream bun-v1.5.0 9749a871ac9f4fec0bc51eea60116890314e5e37
+Patched and stamped source Git tree cbb59cef0d5ca9f794ac5036cbcbb704d625ed43
+Build identity b32c030512a43b3b2181b5e5f59abd41a89c1c1e84cc00b74b95e5bf073c7fd1
+Linux x64 GNU, release, baseline, LTO on, trimmable on, canary off.
+Two jobs in the incremental candidate cache, with an 8 GiB memory limit.
+Bootstrap Bun 1.4.5+absolute.2.a7733435c, Clang and LLD 23.1.2, Rust nightly-2026-11-14.
+Executable SHA-256 3e2f17786366c9f8e5a77288d5d269693b71be5fec49e7da24d3e4deccc65436
+Trim table 161584 bytes. Minimal AOT 70360248 bytes, explicit trim 19325304 bytes.
+Passed React Fast Refresh, worker lockdown, source maps, clock step regression,
+IPC and file watch, JIT, AOT, trimmed AOT and shared program checks.
+730 upstream transpiler tests and two lockdown tests passed on Linux.
+This record supersedes only the Linux x64 candidate. Other targets remain unverified for trim.
+
+SHA-256 of local archives
+52c61f9be429d8d7e0df25a072c7dcf8e6ea063a4336f96182d50086abe0252d  bun-linux-x64.zip
+9eec801bf350cb4cfe57eac87130946432600f7578e8643d6e3f2ef0f530c192  bun-linux-x64-profile.zip

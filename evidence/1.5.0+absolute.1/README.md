@@ -15,3 +15,11 @@ set -eo pipefail
     -in x64.txt -sigfile <(base64 -d x64.txt.sig)
 tail -4 x64.txt | (cd "$DIST" && sha256sum -c -)
 ```
+
+## Linux x64 rebuild with trim support
+
+Use `linux-x64-trimmable.txt` and its matching signature for the rebuilt
+Linux candidate. Substitute that filename for `x64.txt` in both commands
+above and use `tail -2` for its two archive hashes. The earlier record
+remains for comparison. Its Windows build predates the new configuration.
+Do not mix archives from the two runs for release.
