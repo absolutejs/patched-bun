@@ -20,3 +20,14 @@ builds have no Authenticode signature.
 For rollback, select the previous signed 1.4.5+absolute.2 runtime and
 restore applications built with that version. Keep runtime-free AOT
 programs paired with the exact runtime that compiled them.
+
+## Validation
+
+This build includes the trim tables used by `bun build --compile --aot --trim`.
+Native Windows x64 and Linux x64 passed the compile, bundler and test
+runner checks. Linux x64 musl ran in Alpine. Both Linux ARM64 variants
+passed behavior checks under QEMU. macOS, Android, FreeBSD and Windows
+ARM64 received format and version checks only.
+
+The [signed build record](https://github.com/absolutejs/patched-bun/blob/bun-v1.5.0%2Babsolute.1/evidence/1.5.0%2Babsolute.1/release.txt)
+lists all archive hashes. Use BVM 0.1.5 or later for this release label.

@@ -1,0 +1,55 @@
+AbsoluteJS Bun 1.5.0+absolute.1 local release verification, 2027-01-01
+Upstream bun-v1.5.0 9749a871ac9f4fec0bc51eea60116890314e5e37
+Patched and stamped source Git tree cbb59cef0d5ca9f794ac5036cbcbb704d625ed43
+Matrix recipe c54efcc19ec19c615d1e3d78b712bd20733c78ca
+Matrix recipe tree 4cf86323848173a55f9f0ac38a7279632a5e1709
+Linux x64 and Windows x64 reused the signed candidate archives from e497813 and ed0ba94 respectively.
+All 12 recipe identities matched. Build inputs were unchanged across these commits.
+Release with LTO and trim support enabled, canary disabled, two jobs, 8 GiB memory ceiling.
+Bootstrap Bun 1.4.5+absolute.2.a7733435c, Ubuntu clang version 23.1.2 (++20260919103626+4b1925210476-1~exp1~20260919223755.77), rustc 1.102.0-nightly (5f4effd57 2026-11-13).
+All 24 ZIPs passed integrity checks. Executables matched the build outputs, release version, architecture and format.
+Linux x64 GNU and Windows x64 native checks passed for refresh, source maps, lockdown, IPC, file watching,
+JIT, AOT, trimmed AOT, runtime-free AOT, bundler and test runner. Linux also passed the clock-step regression,
+730 transpiler tests and two worker lockdown tests.
+Linux x64 musl ran in Alpine. Linux ARM64 GNU and musl ran via QEMU user mode with explicit emulator
+invocations for nested version probes. Refresh, source maps and worker lockdown passed in each.
+macOS, Android, FreeBSD and Windows ARM64 received format and version checks only.
+Windows Vue comparison 70bafad54bae05c9bff319ccd1f3fb0ab5f30043 matched stock Bun on 20 projects, planted diagnostics and 252 cases.
+
+linux-x64 build identity b32c030512a43b3b2181b5e5f59abd41a89c1c1e84cc00b74b95e5bf073c7fd1
+darwin-aarch64 build identity 520c56be4f5e9249be563996a1936f907586a751d4eb444854b8b8e11ac152cc
+darwin-x64 build identity c39e71f0ced139b9b08d5d0928d2124af2c4fc53114e5a9d9c91e68408307f93
+windows-x64 build identity dc623b18c295ad32d6d710e009f3999275b184d0cb49b559d09736f604100340
+linux-aarch64 build identity 58accb2c25b5454c02ec8e3966be03d48b7d3937adbeca7d538b0b09f48a7f51
+linux-x64-musl build identity 1bcc4ed436ec04d47dd0535f813bcfdaf883051d6686716ee6b0fbe0393ec02f
+linux-aarch64-musl build identity c3f0183cfa69fcc46ba607c4c7bb570a4962df01a7bec5edefaeb5f3e0413814
+windows-aarch64 build identity 3670457bbf43c4f50ae3d8106af7907f0f1218b92c3d5cf69993eaaf3eba12fb
+linux-x64-android build identity 310353acf94cd92885d2f734c6ba33ed6e05e15ae144574d8a58b4ff128c89e5
+linux-aarch64-android build identity cfd190e6428e644cd701cfe72d6c6363cbb38e5a7cf162281773745bd506d9c5
+freebsd-x64 build identity fd5736fbdc205350a1247616ef8e27902dd6856b9793f53f603aead66bcf7952
+freebsd-aarch64 build identity aea1d85968500c131f511422903203ff3309c342b4c26248696e7894113c1372
+
+9d86a2155d9691f425c8d4cb0a06166fc5e0c3c78baab9668947146b7878e1ff  bun-darwin-aarch64-profile.zip
+970af6b8933c28c60f002e7328fbcef35469fab6a1c4fdd0a1105e49fde56db2  bun-darwin-aarch64.zip
+5b0123a5f023b0f9a832fe588bce0f5d995acbf0bdadb9e16511a8241c2ee2e1  bun-darwin-x64-profile.zip
+9f9812b6987de0e434032413657074795c723cc034f97520d4e4735da4b249a7  bun-darwin-x64.zip
+aea59576414ad2c7ef212bcf668b62e11939ca07f9a0d0355bd4da949717f70e  bun-freebsd-aarch64-profile.zip
+c04264c4337160ee71a9157715dd833154e9f37f993234730c2f74a04ae3deeb  bun-freebsd-aarch64.zip
+0f555691bacb17f1bb5d4f9f334b6f9a288e43ce455b34c9807760193d0b83b8  bun-freebsd-x64-profile.zip
+37231b2fef6194149170a133770b61137c601c0c5da55747d4ce5aea17613101  bun-freebsd-x64.zip
+077bb53293017d2133e05b7f6058464af08cfe416736676b48a55b777f5debaf  bun-linux-aarch64-android-profile.zip
+bebc3daf5d6136bc57ae168aefc7ad955e9085856dca1c8813b1426625640e02  bun-linux-aarch64-android.zip
+e6623dfe64f51b118bc99dbd658717a4056779b86ee5df7a83ee5461bba098b2  bun-linux-aarch64-musl-profile.zip
+981b4b217c7961d1b69207d4d9f8ec37cec9ea6c79da546a4a577e83aa1a64f5  bun-linux-aarch64-musl.zip
+9a3b8afa0528e00e0380fd9ba92527037188f2619a23e7db205bc0800ca5ac21  bun-linux-aarch64-profile.zip
+4b3e72bb17d4d14e6ac67e6889bbe1a7810c676670f655a16062000ecd0fd504  bun-linux-aarch64.zip
+b4226403c3a405eef0d9e49a015b038e54522a6e934032c534d581a9542cb5fe  bun-linux-x64-android-profile.zip
+bce7809ac84eaaa1207c8ee84fd28b808dcafcb337ccc58db7bd817f442f5eb6  bun-linux-x64-android.zip
+87cdd1a491a5f944dc1d7ff9d0652a2e521fa82b1b6ee854fc7195b967ea1c8b  bun-linux-x64-musl-profile.zip
+77ff5091042a2a30cc2162fa5a84671655bc8b28f2d693de4af3067e8fae4b73  bun-linux-x64-musl.zip
+9eec801bf350cb4cfe57eac87130946432600f7578e8643d6e3f2ef0f530c192  bun-linux-x64-profile.zip
+52c61f9be429d8d7e0df25a072c7dcf8e6ea063a4336f96182d50086abe0252d  bun-linux-x64.zip
+35759bf9b4a172a090fc16e86b25418598400c263bed85cab00eeba97d86183f  bun-windows-aarch64-profile.zip
+0bef370815e9551f4712209a0edda09f0ed3967ae0db4d71eaf9382f9c630dc5  bun-windows-aarch64.zip
+05cf486c73d53d412e17672daebb4c1bff94dc12a29b0c9b7584b9f3b967bd0e  bun-windows-x64-profile.zip
+3a88e7f5f3e88ae3feb9d9c9f60d852c6e06abf99f3b7c7ca2a93354b40595b6  bun-windows-x64.zip

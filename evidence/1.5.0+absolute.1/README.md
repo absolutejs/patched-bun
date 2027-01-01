@@ -32,3 +32,13 @@ the same patched source tree. The earlier x64 record is historical.
 
 See the [compatibility follow-up](compatibility.md) for service, worker,
 browser and checker results on the earlier candidates.
+
+## Release verification
+
+[The signed release record](release.txt) binds all 24 archives to the
+patched source tree, build identities and validation scope. Use the
+commands above with `release.txt`, `release.txt.sig` and `tail -24`.
+The earlier candidate records remain for provenance.
+
+The [Windows Vue checks](https://github.com/absolutejs/vue-check/tree/70bafad54bae05c9bff319ccd1f3fb0ab5f30043/bench/results/patched-1.5-windows)
+compare diagnostic output and exit codes from both runtimes.
