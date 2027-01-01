@@ -16,7 +16,7 @@ try {
     $env:PATCHED_VERSION = $tag -replace '^RELEASE_TAG=bun-v', ''
     Expand-Archive -LiteralPath $zip.FullName -DestinationPath $dir
     $bin = Join-Path $dir 'bun-windows-x64/bun.exe'
-    foreach ($script in 'verify-behavior.mjs', 'verify-compile.mjs') {
+    foreach ($script in 'verify-behavior.mjs', 'verify-compile.mjs', 'verify-bundler.mjs', 'verify-runner.mjs') {
         Copy-Item (Join-Path $PSScriptRoot $script) $dir
         & $bin (Join-Path $dir $script)
         if ($LASTEXITCODE -ne 0) { throw "$script failed ($LASTEXITCODE)" }

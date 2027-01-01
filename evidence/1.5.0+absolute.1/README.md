@@ -23,3 +23,12 @@ Linux candidate. Substitute that filename for `x64.txt` in both commands
 above and use `tail -2` for its two archive hashes. The earlier record
 remains for comparison. Its Windows build predates the new configuration.
 Do not mix archives from the two runs for release.
+
+## Windows x64 rebuild with trim support
+
+Use `windows-x64-trimmable.txt` and its matching signature with the same
+two-archive verification procedure. The Windows and Linux rebuilds use
+the same patched source tree. The earlier x64 record is historical.
+
+See the [compatibility follow-up](compatibility.md) for service, worker,
+browser and checker results on the earlier candidates.
