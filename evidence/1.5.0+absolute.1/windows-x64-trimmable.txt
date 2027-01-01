@@ -1,0 +1,19 @@
+AbsoluteJS local validation of Bun 1.5.0+absolute.1 on 2026-12-31
+Private candidates only. No release authorization.
+Recipe ed0ba946e6fca391fc41b263c0034b834ceaa5c7
+Recipe tree 92fa088b1d6939492356f303cfddaf39152b7849
+Upstream bun-v1.5.0 9749a871ac9f4fec0bc51eea60116890314e5e37
+Patched and stamped source Git tree cbb59cef0d5ca9f794ac5036cbcbb704d625ed43
+Release, LTO on, trimmable on, canary off. Two jobs, 8 GiB limit.
+Bootstrap Bun 1.4.5+absolute.2.a7733435c, Clang and LLD 23.1.2, Rust nightly-2026-11-14.
+windows-x64 build identity dc623b18c295ad32d6d710e009f3999275b184d0cb49b559d09736f604100340
+Windows x64 executable SHA-256 4d70b42c65ddc14b8d0cf078943727e8e1abe935684c39947db25d91db6dfb92
+Native Windows verify-windows.ps1 passed the archive checksum and these checks.
+React Fast Refresh, transpiler source maps, worker lockdown, IPC and file watching.
+JIT, AOT, trimmed AOT and runtime-free AOT. The trimmed fixture was smaller.
+vue-check b1d641954d544042f06515bc9ba08fcbc39f50eb passed type checking and 22 tests.
+The trusted three-run fixture matched both references with Node 26.15.1 and codegen 0.4.2.
+
+SHA-256 of local archives
+3a88e7f5f3e88ae3feb9d9c9f60d852c6e06abf99f3b7c7ca2a93354b40595b6  bun-windows-x64.zip
+05cf486c73d53d412e17672daebb4c1bff94dc12a29b0c9b7584b9f3b967bd0e  bun-windows-x64-profile.zip
